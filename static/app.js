@@ -4,12 +4,68 @@ let foodsCache = [];
 let calorieChart = null;
 let weightChart = null;
 
+const COMPANION_TIPS = [
+  "Pair iron-rich greens or dal with lemon or guava.",
+  "Ragi + curd gives steady calcium without heavy cost.",
+  "Pace water across classes instead of catching up late.",
+  "Whole millets keep energy steadier than refined snacks.",
+];
+let companionTipIdx = 0;
+
+const PAIRING_TIPS = [
+  "Tip: Pair iron-rich greens or dal with lemon or guava to boost absorption.",
+  "Tip: Ragi + curd gives a strong calcium & protein combo for students.",
+  "Tip: Sip water steadily rather than chugging it right after a heavy meal.",
+  "Tip: Whole millets (ragi/jowar) keep energy steadier than refined snacks.",
+];
+
 function showToast(msg) {
   const el = document.getElementById("toast");
   el.textContent = msg;
   el.classList.remove("hidden");
   clearTimeout(window._toastTimer);
   window._toastTimer = setTimeout(() => el.classList.add("hidden"), 2600);
+}
+
+function setCompanion(badge, title, sub) {
+  const badgeEl = document.getElementById("companion-badge");
+  const titleEl = document.getElementById("companion-title");
+  const subEl = document.getElementById("companion-sub");
+  if (!badgeEl || !titleEl || !subEl) return;
+  badgeEl.textContent = badge;
+  titleEl.textContent = title;
+  subEl.textContent = sub;
+}
+
+function cycleCompanionTip() {
+  companionTipIdx = (companionTipIdx + 1) % COMPANION_TIPS.length;
+  setCompanion("TIP", "Quick Pairing", COMPANION_TIPS[companionTipIdx]);
+}
+
+function syncCompanionForTab(tabName) {
+  if (tabName === "dashboard") {
+    if (!currentUser) {
+      setCompanion("GO", "Set Up Your Thali", "Load Demo Data or tap Profile to start.");
+      return;
+    }
+    const kcal = Number(document.getElementById("ring-kcal")?.textContent || 0);
+    const pct = currentUser.calorie_target
+      ? Math.round((kcal / currentUser.calorie_target) * 100)
+      : 0;
+    setCompanion(
+      `${pct}%`,
+      `${currentUser.name}'s Day`,
+      `Hydration: ${currentUser.water_glasses}/8 glasses.`
+    );
+  } else if (tabName === "meals") {
+    setCompanion("LOG", "Prep Mode", "Pick an IFCT item to preview its nutrient hit.");
+  } else if (tabName === "plans") {
+    setCompanion("PLN", "Budget Swaps", "Compare hostel-friendly plates against gaps.");
+  } else if (tabName === "progress") {
+    setCompanion("7D", "Momentum Check", "Review calories, weight, and reminders.");
+  } else if (tabName === "tips") {
+    cycleCompanionTip();
+  }
 }
 
 function switchTab(tabName) {
@@ -28,6 +84,8 @@ function switchTab(tabName) {
   if (tabName === "plans") loadMealPlans();
   if (tabName === "progress") loadProgressAndReminders();
   if (tabName === "tips") loadTips();
+
+  syncCompanionForTab(tabName);
 }
 
 function toggleProfileModal(show) {
@@ -94,7 +152,9 @@ async function loadDashboard() {
     currentUser = null;
     document.getElementById("profile-banner-name").textContent = "No profile yet — tap Edit or Load Demo";
     document.getElementById("bmi-badge").textContent = "BMI: --";
+    renderWaterSegments(0);
     renderCalorieRing(0, 2000);
+    syncCompanionForTab("dashboard");
     return;
   }
 
@@ -105,6 +165,7 @@ async function loadDashboard() {
   document.getElementById("bmi-badge").textContent =
     `BMI ${currentUser.bmi} (${currentUser.bmi_category})`;
   document.getElementById("water-count").textContent = `${currentUser.water_glasses} / 8 glasses`;
+  renderWaterSegments(currentUser.water_glasses);
 
   renderCalorieRing(t.energy_kcal, currentUser.calorie_target);
   document.getElementById("macro-carbs").textContent = `${t.carbs_g}g`;
@@ -147,7 +208,10 @@ async function loadDashboard() {
       )
       .join("");
   }
+
+  syncCompanionForTab("dashboard");
 }
+
 function renderWaterSegments(glasses) {
   const container = document.getElementById("water-segments");
   if (!container) return;
@@ -169,7 +233,10 @@ async function changeWater(delta) {
   });
   if (res.ok) {
     const out = await res.json();
+    currentUser.water_glasses = out.water_glasses;
     document.getElementById("water-count").textContent = `${out.water_glasses} / 8 glasses`;
+    renderWaterSegments(out.water_glasses);
+    syncCompanionForTab("dashboard");
     showToast(`Water updated: ${out.water_glasses} glasses`);
   }
 }
@@ -179,6 +246,7 @@ async function loadMealsTab() {
   foodsCache = await res.json();
   renderFoodSelect(foodsCache);
   await loadDashboard();
+  syncCompanionForTab("meals");
 }
 
 function filterFoods() {
@@ -202,14 +270,48 @@ function renderFoodSelect(list) {
     .join("");
 }
 
+function showPlateStage(foodName, qty, scaled) {
+  const stage = document.getElementById("plate-stage");
+  if (!stage) return;
+
+  const kcal = Math.round(scaled?.energy_kcal || 0);
+  const pro = scaled?.protein_g ?? 0;
+  const iron = scaled?.iron_mg ?? 0;
+  const calc = scaled?.calcium_mg ?? 0;
+  const tip = PAIRING_TIPS[Math.floor(Math.random() * PAIRING_TIPS.length)];
+
+  document.getElementById("plate-kcal").textContent = `+${kcal}`;
+  document.getElementById("plate-title").textContent = `${foodName} (${qty}g) plated!`;
+  document.getElementById("plate-macros").textContent =
+    `+${pro}g Protein · +${iron}mg Iron · +${calc}mg Calcium`;
+  document.getElementById("plate-tip").textContent = tip;
+
+  setCompanion("+KCAL", `${foodName} plated`, `+${kcal} kcal · ${tip.replace(/^Tip:\s*/, "")}`);
+
+  stage.classList.remove("hidden");
+  stage.scrollIntoView({ behavior: "smooth", block: "nearest" });
+}
+
+function dismissPlateStage() {
+  document.getElementById("plate-stage")?.classList.add("hidden");
+  switchTab("dashboard");
+}
+
 async function submitMealLog(e) {
   e.preventDefault();
   if (!currentUser) return showToast("Create a profile or load demo data first.");
+
+  const select = document.getElementById("food-select");
+  const foodId = Number(select.value);
+  const qty = Number(document.getElementById("meal-qty").value);
+  const foodObj = foodsCache.find((f) => f.food_id === foodId);
+  const foodName = foodObj ? foodObj.name : "Meal";
+
   const payload = {
     user_id: currentUser.user_id,
-    food_id: Number(document.getElementById("food-select").value),
+    food_id: foodId,
     meal_type: document.getElementById("meal-type").value,
-    quantity_g: Number(document.getElementById("meal-qty").value),
+    quantity_g: qty,
   };
   const res = await fetch(`${API}/meals`, {
     method: "POST",
@@ -217,7 +319,10 @@ async function submitMealLog(e) {
     body: JSON.stringify(payload),
   });
   if (!res.ok) return showToast("Could not log meal.");
+
+  const out = await res.json();
   showToast("Meal logged & IFCT nutrients scaled.");
+  showPlateStage(foodName, qty, out.scaled_nutrients);
   await loadDashboard();
 }
 
