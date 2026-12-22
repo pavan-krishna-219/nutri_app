@@ -1,6 +1,6 @@
 {
-  "name": "Healthy Nutrition App",
-  "short_name": "NutritionApp",
+  "name": "NutriTrace IN",
+  "short_name": "NutriTrace",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#ECF7F0",

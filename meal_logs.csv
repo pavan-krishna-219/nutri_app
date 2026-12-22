@@ -1,0 +1,6 @@
+log_id,date,meal_type,food,quantity_g,kcal,protein_g,iron_mg,calcium_mg,fibre_g
+5,2026-12-22,Snack,Banana (yelakki / Robusta),120.0,114.0,1.4,0.5,14.4,3.1
+4,2026-12-22,Lunch,Toor Dal (boiled),120.0,141.6,8.6,2.8,45.6,5.0
+3,2026-12-22,Lunch,Ragi Mudde (finger millet ball),200.0,344.0,7.8,5.8,420.0,8.8
+2,2026-12-22,Breakfast,Sambar (lentil & veg),100.0,72.0,3.4,1.9,42.0,3.1
+1,2026-12-22,Breakfast,Idli (steamed),150.0,234.0,7.4,1.8,39.0,2.7

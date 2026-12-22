@@ -148,6 +148,17 @@ async function loadDashboard() {
       .join("");
   }
 }
+function renderWaterSegments(glasses) {
+  const container = document.getElementById("water-segments");
+  if (!container) return;
+  const filled = Math.max(0, Math.min(8, Number(glasses) || 0));
+  container.innerHTML = Array.from({ length: 8 }, (_, i) => {
+    const active = i < filled;
+    return `<span class="h-1.5 rounded-full transition-all duration-300 ${
+      active ? "bg-[#1B5E3B] shadow-[0_0_8px_rgba(27,94,59,0.35)]" : "bg-slate-200/90"
+    }"></span>`;
+  }).join("");
+}
 
 async function changeWater(delta) {
   if (!currentUser) return showToast("Create a profile or load demo data first.");
@@ -270,7 +281,8 @@ async function loadProgressAndReminders() {
   }
 
   const progRes = await fetch(`${API}/progress`);
-  const rows = await progRes.json();
+  const progData = await progRes.json();
+  const rows = Array.isArray(progData) ? progData : (progData.entries || []);
   const labels = rows.map((r) => r.entry_date.slice(5));
   const cals = rows.map((r) => r.calories_kcal);
   const weights = rows.map((r) => r.weight_kg);
