@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Healthy Nutrition App</title>
+  <link rel="manifest" href="/static/manifest.json" />
+  <meta name="theme-color" content="#1B5E3B" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body class="bg-slate-200 min-h-screen flex justify-center text-slate-900">
+  <div class="w-full max-w-[430px] bg-[#ECF7F0] min-h-screen relative shadow-2xl flex flex-col pb-20">
+    <!-- Top Header -->
+    <header class="bg-[#1B5E3B] text-white px-5 pt-6 pb-5 rounded-b-3xl shadow">
+      <div class="flex items-center justify-between">
+        <div>
+          <h1 class="text-xl font-bold tracking-tight">Healthy Nutrition App</h1>
+          <p id="profile-banner-name" class="text-xs text-emerald-100 mt-0.5">Loading profile...</p>
+        </div>
+        <button onclick="toggleProfileModal(true)" class="bg-white/15 hover:bg-white/25 text-white text-xs font-semibold px-3 py-2 rounded-xl min-h-[40px]">
+          Profile
+        </button>
+      </div>
+      <div class="mt-3 flex items-center justify-between gap-2">
+        <span id="bmi-badge" class="text-xs bg-white/15 px-3 py-1.5 rounded-full font-medium">BMI: --</span>
+        <button onclick="loadDemoData()" class="text-xs bg-[#F28C28] hover:bg-amber-600 text-white font-semibold px-3 py-1.5 rounded-full">
+          Load Demo Data
+        </button>
+      </div>
+    </header>
+
+    <!-- Toast -->
+    <div id="toast" class="hidden fixed top-4 left-1/2 -translate-x-1/2 z-50 bg-slate-900 text-white text-xs font-medium px-4 py-2.5 rounded-full shadow-lg"></div>
+
+    <!-- Main Content -->
+    <main class="p-4 space-y-4 flex-1">
+      <!-- TAB 1: DASHBOARD -->
+      <section id="tab-dashboard" class="tab-panel space-y-4">
+        <div class="bg-white rounded-2xl p-5 shadow-sm border border-[#D4E8DC] flex flex-col items-center">
+          <div id="calorie-ring" class="w-40 h-40 rounded-full flex items-center justify-center p-3" style="background: conic-gradient(#F28C28 0deg, #E2EFE8 0deg);">
+            <div class="w-full h-full bg-white rounded-full flex flex-col items-center justify-center">
+              <span id="ring-kcal" class="text-3xl font-extrabold text-slate-900">0</span>
+              <span id="ring-target" class="text-xs text-slate-500">of 2000 kcal</span>
+            </div>
+          </div>
+          <div class="grid grid-cols-3 gap-3 w-full mt-4 text-center">
+            <div class="bg-[#F7FBF8] rounded-xl p-2.5">
+              <p class="text-[11px] text-slate-500">Carbs</p>
+              <p id="macro-carbs" class="text-sm font-bold text-slate-900">0g</p>
+            </div>
+            <div class="bg-[#F7FBF8] rounded-xl p-2.5">
+              <p class="text-[11px] text-slate-500">Protein</p>
+              <p id="macro-protein" class="text-sm font-bold text-[#1B5E3B]">0g</p>
+            </div>
+            <div class="bg-[#F7FBF8] rounded-xl p-2.5">
+              <p class="text-[11px] text-slate-500">Fat</p>
+              <p id="macro-fat" class="text-sm font-bold text-slate-900">0g</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-[#D4E8DC] flex items-center justify-between">
+          <div>
+            <p class="text-xs text-slate-500">Water Intake</p>
+            <p id="water-count" class="text-base font-bold text-[#1B5E3B]">0 / 8 glasses</p>
+          </div>
+          <div class="flex gap-2">
+            <button onclick="changeWater(-1)" class="w-11 h-11 rounded-xl bg-slate-100 font-bold text-lg">-</button>
+            <button onclick="changeWater(1)" class="px-4 h-11 rounded-xl bg-[#1B5E3B] text-white font-semibold text-sm">+1 Glass</button>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-[#D4E8DC] space-y-2">
+          <h2 class="text-sm font-bold text-[#1B5E3B]">Nutrient Gap Alerts (ICMR-NIN)</h2>
+          <div id="gaps-list" class="space-y-2"></div>
+        </div>
+
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-[#D4E8DC] space-y-2">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-bold text-[#1B5E3B]">Today's Meal Log</h2>
+            <button onclick="switchTab('meals')" class="text-xs text-[#F28C28] font-semibold">+ Add Meal</button>
+          </div>
+          <div id="recent-logs"></div>
+        </div>
+      </section>
+
+      <!-- TAB 2: MEAL LOG -->
+      <section id="tab-meals" class="tab-panel hidden space-y-4">
+        <form onsubmit="submitMealLog(event)" class="bg-white rounded-2xl p-4 shadow-sm border border-[#D4E8DC] space-y-3">
+          <h2 class="text-base font-bold text-[#1B5E3B]">Log South Indian Meal (IFCT 2017)</h2>
+          <input id="food-search" oninput="filterFoods()" type="text" placeholder="Search idli, ragi, dal, palak..." class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm" />
+          <select id="food-select" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm bg-white"></select>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="text-xs text-slate-600 block mb-1">Meal Type</label>
+              <select id="meal-type" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm bg-white">
+                <option>Breakfast</option>
+                <option>Lunch</option>
+                <option>Snack</option>
+                <option>Dinner</option>
+              </select>
+            </div>
+            <div>
+              <label class="text-xs text-slate-600 block mb-1">Portion (grams)</label>
+              <input id="meal-qty" type="number" min="15" max="1000" value="150" required class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm" />
+            </div>
+          </div>
+          <button type="submit" class="w-full bg-[#F28C28] hover:bg-amber-600 text-white font-bold py-3 rounded-xl text-sm min-h-[46px]">
+            Save Meal Log
+          </button>
+        </form>
+      </section>
+
+      <!-- TAB 3: LOCAL MEAL PLANS -->
+      <section id="tab-plans" class="tab-panel hidden space-y-3">
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-[#D4E8DC]">
+          <h2 class="text-base font-bold text-[#1B5E3B]">Affordable Local Meal Plans</h2>
+          <p class="text-xs text-slate-600 mt-0.5">Budget-friendly South Indian options ranked by today's nutrient gaps.</p>
+        </div>
+        <div id="plans-list" class="space-y-3"></div>
+      </section>
+
+      <!-- TAB 4: PROGRESS & REMINDERS -->
+      <section id="tab-progress" class="tab-panel hidden space-y-4">
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-[#D4E8DC]">
+          <h2 class="text-sm font-bold text-[#1B5E3B] mb-2">Daily Calories (7-Day Trend)</h2>
+          <canvas id="calorieChart" height="170"></canvas>
+        </div>
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-[#D4E8DC]">
+          <h2 class="text-sm font-bold text-[#1B5E3B] mb-2">Weight Progress (kg)</h2>
+          <canvas id="weightChart" height="160"></canvas>
+        </div>
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-[#D4E8DC]">
+          <h2 class="text-sm font-bold text-[#1B5E3B] mb-1">Habit Reminders</h2>
+          <div id="reminders-list"></div>
+        </div>
+      </section>
+
+      <!-- TAB 5: NUTRITION TIPS -->
+      <section id="tab-tips" class="tab-panel hidden space-y-3">
+        <div class="p-3.5 rounded-2xl bg-amber-50 border border-amber-300 text-xs text-amber-950">
+          <strong>Educational Notice:</strong> This app supports nutrition awareness only. It does not diagnose disease, prescribe diets, or replace a qualified physician or dietitian.
+        </div>
+        <div id="tips-list" class="space-y-3"></div>
+      </section>
+    </main>
+
+    <!-- Bottom Navigation -->
+    <nav class="fixed bottom-0 w-full max-w-[430px] bg-white border-t border-slate-200 grid grid-cols-5 py-2 z-40">
+      <button data-tab="dashboard" onclick="switchTab('dashboard')" class="nav-btn flex flex-col items-center py-1 text-xs text-[#1B5E3B] font-bold">Home</button>
+      <button data-tab="meals" onclick="switchTab('meals')" class="nav-btn flex flex-col items-center py-1 text-xs text-slate-500">Log</button>
+      <button data-tab="plans" onclick="switchTab('plans')" class="nav-btn flex flex-col items-center py-1 text-xs text-slate-500">Plans</button>
+      <button data-tab="progress" onclick="switchTab('progress')" class="nav-btn flex flex-col items-center py-1 text-xs text-slate-500">Trends</button>
+      <button data-tab="tips" onclick="switchTab('tips')" class="nav-btn flex flex-col items-center py-1 text-xs text-slate-500">Tips</button>
+    </nav>
+  </div>
+
+  <!-- Profile Modal -->
+  <div id="profile-modal" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+    <form onsubmit="saveProfile(event)" class="bg-white w-full max-w-[400px] rounded-2xl p-5 space-y-3 shadow-xl">
+      <h2 class="text-base font-bold text-[#1B5E3B]">Smart Profile (BMI & TDEE)</h2>
+      <input id="p-name" type="text" required placeholder="Name" class="w-full border rounded-xl px-3 py-2 text-sm" />
+      <div class="grid grid-cols-2 gap-2">
+        <input id="p-age" type="number" required min="10" max="110" placeholder="Age" class="border rounded-xl px-3 py-2 text-sm" />
+        <select id="p-sex" class="border rounded-xl px-3 py-2 text-sm bg-white">
+          <option value="male">Male</option>
+          <option value="female">Female</option>
+          <option value="other">Other</option>
+        </select>
+      </div>
+      <div class="grid grid-cols-2 gap-2">
+        <input id="p-height" type="number" step="0.1" required placeholder="Height (cm)" class="border rounded-xl px-3 py-2 text-sm" />
+        <input id="p-weight" type="number" step="0.1" required placeholder="Weight (kg)" class="border rounded-xl px-3 py-2 text-sm" />
+      </div>
+      <select id="p-activity" class="w-full border rounded-xl px-3 py-2 text-sm bg-white">
+        <option value="sedentary">Sedentary (1.2)</option>
+        <option value="lightly_active" selected>Lightly active (1.375)</option>
+        <option value="moderately_active">Moderately active (1.55)</option>
+        <option value="very_active">Very active (1.725)</option>
+      </select>
+      <select id="p-goal" class="w-full border rounded-xl px-3 py-2 text-sm bg-white">
+        <option value="maintain">Maintain weight</option>
+        <option value="lose">Lose weight (~ -500 kcal)</option>
+        <option value="gain">Gain weight (+300 kcal)</option>
+      </select>
+      <div class="flex gap-2 pt-1">
+        <button type="button" onclick="toggleProfileModal(false)" class="flex-1 py-2.5 rounded-xl bg-slate-100 text-sm font-semibold">Cancel</button>
+        <button type="submit" class="flex-1 py-2.5 rounded-xl bg-[#1B5E3B] text-white text-sm font-semibold">Save</button>
+      </div>
+    </form>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

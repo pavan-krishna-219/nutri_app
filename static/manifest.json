@@ -1,0 +1,9 @@
+{
+  "name": "Healthy Nutrition App",
+  "short_name": "NutritionApp",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ECF7F0",
+  "theme_color": "#1B5E3B",
+  "description": "Mobile-first educational app for BMI, calorie targets, IFCT meal logging, and budget South Indian meal plans."
+}
