@@ -60,7 +60,11 @@ Tests run against an isolated temporary SQLite database and do not modify data/n
 ## Core API Endpoints
 
 GET /api/health — Service health check
+
 POST /api/demo-seed — Populate sample demo data
+
 GET /api/profile — Fetch user profile and targets
+
 GET /api/progress — Retrieve calorie and weight trend entries
+
 GET /api/export/meals.csv — Export logged meals as CSV (if enabled in router)
